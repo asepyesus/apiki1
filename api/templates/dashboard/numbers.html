@@ -1,0 +1,522 @@
+{% extends "dashboard/base.html" %}
+{% block page_title %}Numbers{% endblock %}
+{% block content %}
+<style>
+.iv-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:18px}
+.iv-banner{background:#f59e0b;padding:10px 18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#fff}
+.tabs{display:flex;border-bottom:2px solid var(--border);background:var(--bg2)}
+.tab{padding:11px 22px;font-size:13px;font-weight:600;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.12s}
+.tab:hover{color:var(--ink)}.tab.active{color:#f59e0b;border-bottom-color:#f59e0b}
+.tbar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--bg2);flex-wrap:wrap}
+.srch-inp{padding:7px 12px;border:1px solid var(--border2);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;flex:1;min-width:140px;max-width:260px}
+.srch-inp:focus{border-color:#f59e0b;outline:none}
+.show-sel{padding:6px 10px;border:1px solid var(--border2);border-radius:7px;background:var(--card);color:var(--ink);font-size:12px}
+.tbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn-sm{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:#f59e0b;color:#fff}.btn-primary:hover{opacity:.85}
+.btn-outline{background:var(--card2);color:var(--ink2);border:1px solid var(--border2)}.btn-outline:hover{background:var(--border)}
+.ntbl{width:100%;border-collapse:collapse;min-width:720px}
+.ntbl thead th{padding:8px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);background:var(--bg2);border-bottom:2px solid var(--border);white-space:nowrap;text-align:left}
+.ntbl tbody td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--ink);vertical-align:middle}
+.ntbl tbody tr:hover td{background:rgba(245,158,11,.04)}
+.num-cell{font-family:var(--mono);font-weight:600}
+.rng-cell{font-size:12px;color:var(--ink2);font-weight:500}
+.rate-cell,.lim-cell{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+.btn-del{background:rgba(239,68,68,.13);color:#ef4444;border:1px solid rgba(239,68,68,.25);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;transition:.12s}
+.btn-del:hover{background:#ef4444;color:#fff}
+.btn-add{background:rgba(34,197,94,.13);color:#22c55e;border:1px solid rgba(34,197,94,.25);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;transition:.12s}
+.btn-add:hover{background:#22c55e;color:#fff}
+.btn-info{background:rgba(59,130,246,.13);color:#3b82f6;border:1px solid rgba(59,130,246,.25);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;transition:.12s}
+.btn-info:hover{background:#3b82f6;color:#fff}
+.btn-add:disabled,.btn-del:disabled{opacity:.4;cursor:not-allowed}
+.pager{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--border);background:var(--bg2);font-size:12px;color:var(--ink3);flex-wrap:wrap;gap:8px}
+.pg-btns{display:flex;gap:4px;flex-wrap:wrap}
+.pg-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--card);color:var(--ink2);font-size:12px;cursor:pointer}
+.pg-btn:hover{background:var(--border)}.pg-btn.active{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.stat-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;background:var(--bg2);border:1px solid var(--border)}
+.err-box{padding:12px 16px;border-radius:10px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#ef4444;font-size:13px;margin:12px 14px}
+.iv-empty{text-align:center;padding:44px;color:var(--ink3);font-size:13px}
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;cursor:grab;position:relative}
+.tbl-scroll:active{cursor:grabbing}
+/* Scroll hint shadow kanan kalau ada konten tersembunyi */
+.tbl-scroll{background:linear-gradient(to right,transparent calc(100% - 20px),rgba(245,158,11,.08)) local,linear-gradient(to right,rgba(0,0,0,.15),transparent) scroll}
+.cb{width:15px;height:15px;cursor:pointer;accent-color:#f59e0b}
+
+/* ── Range Details Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--border2);border-radius:16px;width:100%;max-width:430px;margin:16px;box-shadow:0 24px 64px rgba(0,0,0,.7);overflow:hidden}
+.modal-head{background:#f59e0b;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:14px;font-weight:700}
+.modal-close{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:18px;width:28px;height:28px;border-radius:7px;cursor:pointer;line-height:1}
+.modal-close:hover{background:rgba(255,255,255,.35)}
+.modal-body{padding:20px}
+.detail-rng-name{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.badge-a2p{background:#22c55e;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;display:inline-block;margin-bottom:14px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.detail-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.detail-item label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);font-weight:700;display:block;margin-bottom:4px}
+.detail-val{font-size:16px;font-weight:800;font-family:var(--mono);color:var(--ink)}
+.detail-val.green{color:#22c55e}.detail-val.blue{color:#3b82f6}
+.detail-info{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;font-size:12px;color:var(--ink2);line-height:1.7}
+.btn-add-modal{background:#3b82f6;color:#fff;border:none;border-radius:9px;padding:10px 0;font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:.15s}
+.btn-add-modal:hover{background:#2563eb}.btn-add-modal:disabled{opacity:.5;cursor:not-allowed}
+
+@media(max-width:600px){
+  .tbar{gap:6px}
+  .srch-inp{max-width:100%}
+  .tbar-right{margin-left:0;width:100%;justify-content:flex-end}
+  .detail-grid{grid-template-columns:1fr}
+}
+</style>
+
+<div class="page-hdr">
+  <div class="page-title">☎ Numbers</div>
+  <div class="page-sub">My Numbers (nomor aktif) dan Test Numbers (tambah dari iVAS)</div>
+</div>
+
+<div class="iv-card">
+  <div class="tabs">
+    <div class="tab active" id="tab-my"   onclick="switchTab('my')">📋 My Numbers</div>
+    <div class="tab"        id="tab-test" onclick="switchTab('test')">➕ Test Numbers (Add)</div>
+  </div>
+
+  <!-- MY NUMBERS -->
+  <div id="panel-my">
+    <div class="tbar">
+      <input class="srch-inp" id="my-search" placeholder="🔍 Cari nomor / range..." oninput="debounceMy()" />
+      <select class="show-sel" id="my-limit" onchange="loadMy()">
+        <option value="50">50</option><option value="100" selected>100</option>
+        <option value="200">200</option><option value="500">500</option>
+      </select>
+      <div class="tbar-right">
+        <span class="stat-chip">Total iVAS: <b id="my-total-ivas">—</b></span>
+        <span class="stat-chip">Loaded: <b id="my-total">—</b></span>
+        <button class="btn-sm btn-outline" onclick="loadMy()">↻ Refresh</button>
+        <button class="btn-sm btn-del" id="bulk-del-btn" onclick="bulkReturn()" style="display:none">🗑 Return Selected</button>
+      </div>
+    </div>
+    <div id="my-err" class="err-box" style="display:none"></div>
+    <div class="tbl-scroll">
+      <table class="ntbl">
+        <thead><tr>
+          <th style="width:32px"><input type="checkbox" class="cb" id="cb-all" onchange="toggleAll(this)"/></th>
+          <th>Number</th><th>Range Name</th><th>Rate</th>
+          <th>Country Limit</th><th>SID→Range</th><th>SID→DID</th><th>Action</th>
+        </tr></thead>
+        <tbody id="my-tbody">
+          <tr><td colspan="8" class="iv-empty"><div class="spin" style="margin:0 auto 8px"></div>Memuat My Numbers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" id="my-pager" style="display:none">
+      <span id="my-info"></span><div class="pg-btns" id="my-pg-btns"></div>
+    </div>
+  </div>
+
+  <!-- TEST NUMBERS -->
+  <div id="panel-test" style="display:none">
+    <div class="tbar">
+      <input class="srch-inp" id="test-search" placeholder="🔍 Cari range / nomor..." oninput="debounceTest()" />
+      <select class="show-sel" id="test-limit" onchange="loadTest()">
+        <option value="50" selected>50</option><option value="100">100</option><option value="200">200</option>
+      </select>
+      <div class="tbar-right">
+        <span class="stat-chip">Total iVAS: <b id="test-total-ivas">—</b></span>
+        <span class="stat-chip">Loaded: <b id="test-total">—</b></span>
+        <button class="btn-sm btn-outline" onclick="loadTest()">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="test-err" class="err-box" style="display:none"></div>
+    <div class="tbl-scroll">
+      <table class="ntbl">
+        <thead><tr>
+          <th>Range Name</th><th>Test Number</th><th>Term</th><th>Rate</th>
+          <th>Country Limit</th><th>SID→Range</th><th>SID→DID</th><th>Action</th>
+        </tr></thead>
+        <tbody id="test-tbody">
+          <tr><td colspan="8" class="iv-empty">Klik tab ini untuk memuat Test Numbers dari iVAS.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" id="test-pager" style="display:none">
+      <span id="test-info"></span><div class="pg-btns" id="test-pg-btns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RANGE DETAILS MODAL -->
+<div class="modal-overlay" id="rangeModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>📋 Range Details</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-rng-name" id="modal-rng-name">-</div>
+      <div class="badge-a2p">A2P</div>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <label>Range Limit</label>
+          <div class="detail-val green" id="modal-range-limit">-</div>
+        </div>
+        <div class="detail-item">
+          <label>A2P SID/Range Limit</label>
+          <div class="detail-val blue" id="modal-sid-range">-</div>
+        </div>
+        <div class="detail-item">
+          <label>Rate A2P</label>
+          <div class="detail-val" id="modal-rate">-</div>
+        </div>
+        <div class="detail-item">
+          <label>SID→DID Limit</label>
+          <div class="detail-val" id="modal-sid-did">-</div>
+        </div>
+      </div>
+      <div class="detail-info">
+        <b style="color:var(--ink)">Test Number:</b> <span id="modal-test-num" style="font-family:var(--mono)">-</span><br>
+        <b style="color:var(--ink)">Term ID:</b> <span id="modal-term-id" style="font-family:var(--mono)">-</span>
+      </div>
+      <button class="btn-add-modal" id="modal-add-btn" onclick="modalAddNumber()">➕ Add Number</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Local helpers (avoids base.html timing issue with apiFetch) ──
+
+// Track apakah sedang proses reconnect supaya tidak double-trigger
+let _reconnecting = false
+
+async function _triggerReconnect() {
+  if (_reconnecting) return
+  _reconnecting = true
+  showToast('⚠️ Session iVAS expired — login ulang otomatis...', 'warn')
+  try {
+    const r = await fetch('/api/ivas/auto-reconnect', {method:'POST'})
+    const d = await r.json()
+    if (d.status === 'ok') {
+      showToast('✅ iVAS reconnect berhasil! Memuat ulang data...', 'ok')
+      // Reload data setelah reconnect sukses
+      setTimeout(() => { loadMy(); if(_testLoaded) loadTest(); }, 800)
+    } else if (d.need_login) {
+      showToast('❌ Belum set kredensial iVAS. Pergi ke halaman Login iVAS.', 'error')
+      setTimeout(() => { window.location.href = '/dashboard/ivas-login' }, 2000)
+    } else {
+      showToast('❌ Reconnect gagal: ' + (d.message||'Unknown'), 'error')
+    }
+  } catch(e) {
+    showToast('❌ Gagal reconnect: ' + e.message, 'error')
+  } finally {
+    _reconnecting = false
+  }
+}
+
+async function _apiFetch(url, opts={}) {
+  const r = await fetch(url, opts)
+  if (r.status === 401) {
+    // 401 = session APP expired → redirect ke login APP
+    window.location.href = '/login'; return null
+  }
+  if (r.status === 403) {
+    // 403 = iVAS session expired, BUKAN logout app
+    let d = {}; try { d = await r.json() } catch {}
+    if (d.ivas_expired) {
+      // Trigger auto re-login ke endpoint yang benar
+      _triggerReconnect()
+    }
+    return d
+  }
+  return r.json()
+}
+function _esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+let _mTermId='', _mTestNum='';
+let _myData=[], _myPage=1, _myPS=20;
+let _testData=[], _testPage=1, _testPS=20;
+let _selIds=new Set(), _testLoaded=false;
+let _myTimer=null, _testTimer=null;
+
+function debounceMy(){ clearTimeout(_myTimer); _myTimer=setTimeout(loadMy,600); }
+function debounceTest(){ clearTimeout(_testTimer); _testTimer=setTimeout(loadTest,600); }
+
+function switchTab(t){
+  document.getElementById('tab-my').classList.toggle('active',t==='my');
+  document.getElementById('tab-test').classList.toggle('active',t==='test');
+  document.getElementById('panel-my').style.display  = t==='my'?'':'none';
+  document.getElementById('panel-test').style.display= t==='test'?'':'none';
+  if(t==='test'&&!_testLoaded){ _testLoaded=true; loadTest(); }
+}
+
+function toggleAll(cb){
+  document.querySelectorAll('.cb-row').forEach(x=>{
+    x.checked=cb.checked;
+    if(cb.checked) _selIds.add(x.dataset.id); else _selIds.delete(x.dataset.id);
+  });
+  document.getElementById('bulk-del-btn').style.display=_selIds.size?'':'none';
+}
+function toggleOne(cb){
+  if(cb.checked) _selIds.add(cb.dataset.id); else _selIds.delete(cb.dataset.id);
+  document.getElementById('bulk-del-btn').style.display=_selIds.size?'':'none';
+  document.getElementById('cb-all').checked=!document.querySelector('.cb-row:not(:checked)');
+}
+
+// MY NUMBERS
+async function loadMy(){
+  _myPage=1;
+  const s=document.getElementById('my-search').value.trim();
+  const lim=document.getElementById('my-limit').value;
+  const body=document.getElementById('my-tbody');
+  document.getElementById('my-err').style.display='none';
+  body.innerHTML='<tr><td colspan="8" class="iv-empty"><div class="spin" style="margin:0 auto 8px"></div>Memuat My Numbers...</td></tr>';
+  try{
+    // FIX: tambah AbortController timeout 30 detik supaya tidak stuck selamanya
+    const ctrl = new AbortController()
+    const tid = setTimeout(() => ctrl.abort(), 30000)
+    let d;
+    try {
+      d = await _apiFetch(`/api/numbers/my-list?search=${encodeURIComponent(s)}&limit=${lim}`, {signal: ctrl.signal});
+    } finally { clearTimeout(tid) }
+
+    // FIX: handle null (401 redirect), undefined, atau error response
+    if(!d){
+      body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#ef4444">Sesi habis, harap login ulang.</td></tr>';
+      return;
+    }
+    if(d.status==='error' || d.ivas_expired){
+      // ivas_expired sudah di-handle oleh _triggerReconnect di _apiFetch
+      if(!d.ivas_expired){
+        body.innerHTML=`<tr><td colspan="8" class="iv-empty" style="color:#ef4444">${d.message||'Gagal memuat data'}</td></tr>`;
+      } else {
+        body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#f59e0b">⚠️ Session iVAS expired — login ulang otomatis, tunggu sebentar...</td></tr>';
+      }
+      return;
+    }
+    _myData=d.numbers||[];
+    document.getElementById('my-total-ivas').textContent=(d.total_ivas!=null?d.total_ivas:_myData.length);
+    document.getElementById('my-total').textContent=_myData.length;
+    renderMy();
+  }catch(e){
+    const el=document.getElementById('my-err');
+    if(e.name==='AbortError'){
+      el.textContent='Timeout: iVAS terlalu lama merespons. Coba refresh.';
+    } else {
+      el.textContent='Error: '+e.message;
+    }
+    el.style.display='';
+    body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#ef4444">Gagal memuat data.</td></tr>';
+  }
+}
+
+// ── Pagination helper: prev/next + window of 7 pages ──────────────
+function _buildPager(cur, total, varName, callFn) {
+  if (total <= 1) return '';
+  const btns = [];
+  // Prev
+  btns.push(`<button class="pg-btn" ${cur<=1?'disabled':''} onclick="${varName}=${cur-1};${callFn}">‹</button>`);
+  // Page window: show 7 pages centered on current
+  const half = 3;
+  let from = Math.max(1, cur - half);
+  let to   = Math.min(total, from + 6);
+  if (to - from < 6) from = Math.max(1, to - 6);
+  if (from > 1)  btns.push(`<button class="pg-btn" onclick="${varName}=1;${callFn}">1</button>${from>2?'<span style="padding:0 4px;color:var(--ink3)">…</span>':''}`);
+  for (let p = from; p <= to; p++)
+    btns.push(`<button class="pg-btn${p===cur?' active':''}" onclick="${varName}=${p};${callFn}">${p}</button>`);
+  if (to < total) btns.push(`${to<total-1?'<span style="padding:0 4px;color:var(--ink3)">…</span>':''}<button class="pg-btn" onclick="${varName}=${total};${callFn}">${total}</button>`);
+  // Next
+  btns.push(`<button class="pg-btn" ${cur>=total?'disabled':''} onclick="${varName}=${cur+1};${callFn}">›</button>`);
+  return btns.join('');
+}
+
+function renderMy(){
+  const tbody=document.getElementById('my-tbody');
+  const pg=document.getElementById('my-pager');
+  if(!_myData.length){
+    tbody.innerHTML='<tr><td colspan="8" class="iv-empty">Tidak ada nomor ditemukan.</td></tr>';
+    pg.style.display='none'; return;
+  }
+  const s=(_myPage-1)*_myPS, e=s+_myPS;
+  tbody.innerHTML=_myData.slice(s,e).map(r=>`
+<tr>
+  <td><input type="checkbox" class="cb cb-row" data-id="${_esc(r.number_id||'')}" onchange="toggleOne(this)"/></td>
+  <td class="num-cell">${_esc(r.number||'—')}</td>
+  <td class="rng-cell">${_esc(r.range_name||'—')}</td>
+  <td class="rate-cell">${_esc(r.rate_a2p||r.rates||'—')}</td>
+  <td class="lim-cell">${_esc(r.limit_range||'—')}</td>
+  <td class="lim-cell">${_esc(r.sid_range_limit||'—')}</td>
+  <td class="lim-cell">${_esc(r.sid_did_limit||'—')}</td>
+  <td><button class="btn-del" onclick="returnNum('${_esc(r.number_id||'')}','${_esc(r.number||'')}',this)" ${r.number_id?'':'disabled'}>Return</button></td>
+</tr>`).join('');
+  const tot=_myData.length, pages=Math.ceil(tot/_myPS);
+  document.getElementById('my-info').textContent=`Showing ${s+1}–${Math.min(e,tot)} of ${tot}`;
+  document.getElementById('my-pg-btns').innerHTML=_buildPager(_myPage,pages,'_myPage','renderMy()');
+  pg.style.display='';
+}
+async function returnNum(tid,num,btn){
+  if(!tid) return showToast('Termination ID tidak ditemukan','error');
+  if(!confirm('Return nomor '+num+'?')) return;
+  btn.disabled=true; btn.textContent='⏳';
+  try{
+    const d=await _apiFetch(`/api/numbers/delete?termination_id=${tid}`,{method:'POST'});
+    if(d.success){ showToast('Nomor berhasil di-return ✅'); loadMy(); }
+    else showToast(d.message||'Gagal','error');
+  }catch(e){ showToast(e.message,'error'); }
+  btn.disabled=false; btn.textContent='Return';
+}
+
+async function bulkReturn(){
+  if(!_selIds.size) return;
+  if(!confirm('Return '+_selIds.size+' nomor?')) return;
+  let ok=0,fail=0;
+  for(const tid of _selIds){
+    try{ const d=await _apiFetch(`/api/numbers/delete?termination_id=${tid}`,{method:'POST'}); d.success?ok++:fail++; }
+    catch{ fail++; }
+  }
+  showToast('Return: '+ok+' berhasil, '+fail+' gagal');
+  _selIds.clear();
+  document.getElementById('bulk-del-btn').style.display='none';
+  loadMy();
+}
+
+// TEST NUMBERS
+async function loadTest(){
+  _testPage=1;
+  const s=document.getElementById('test-search').value.trim();
+  const lim=document.getElementById('test-limit').value;
+  const body=document.getElementById('test-tbody');
+  document.getElementById('test-err').style.display='none';
+  body.innerHTML='<tr><td colspan="8" class="iv-empty"><div class="spin" style="margin:0 auto 8px"></div>Memuat Test Numbers dari iVAS...</td></tr>';
+  try{
+    const ctrl = new AbortController()
+    const tid = setTimeout(() => ctrl.abort(), 30000)
+    let d;
+    try {
+      d = await _apiFetch(`/api/numbers/test-list?search=${encodeURIComponent(s)}&limit=${lim}`, {signal: ctrl.signal});
+    } finally { clearTimeout(tid) }
+
+    if(!d){
+      body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#ef4444">Sesi habis, harap login ulang.</td></tr>';
+      return;
+    }
+    if(d.status==='error' || d.ivas_expired){
+      if(!d.ivas_expired){
+        body.innerHTML=`<tr><td colspan="8" class="iv-empty" style="color:#ef4444">${d.message||'Gagal memuat data'}</td></tr>`;
+      } else {
+        body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#f59e0b">⚠️ Session iVAS expired — login ulang otomatis, tunggu sebentar...</td></tr>';
+      }
+      return;
+    }
+    _testData=d.numbers||[];
+    document.getElementById('test-total-ivas').textContent=(d.total_ivas!=null?d.total_ivas:0);
+    document.getElementById('test-total').textContent=_testData.length;
+    renderTest();
+  }catch(e){
+    const el=document.getElementById('test-err');
+    if(e.name==='AbortError'){
+      el.textContent='Timeout: iVAS terlalu lama merespons. Coba refresh.';
+    } else {
+      el.textContent='Error: '+e.message;
+    }
+    el.style.display='';
+    body.innerHTML='<tr><td colspan="8" class="iv-empty" style="color:#ef4444">Gagal memuat data.</td></tr>';
+  }
+}
+
+function renderTest(){
+  const tbody=document.getElementById('test-tbody');
+  const pg=document.getElementById('test-pager');
+  if(!_testData.length){
+    tbody.innerHTML='<tr><td colspan="8" class="iv-empty">Tidak ada data. Coba kata kunci lain.</td></tr>';
+    pg.style.display='none'; return;
+  }
+  const s=(_testPage-1)*_testPS, e=s+_testPS;
+  tbody.innerHTML=_testData.slice(s,e).map(r=>`
+<tr>
+  <td class="rng-cell">${_esc(r.range_name||'—')}</td>
+  <td class="num-cell">${_esc(r.test_number||'—')}</td>
+  <td class="rate-cell">${_esc(r.term||'—')}</td>
+  <td class="rate-cell">${_esc(r.rate_a2p||'0.01200')}</td>
+  <td class="lim-cell">${_esc(r.limit_range||'200000')}</td>
+  <td class="lim-cell">${_esc(r.sid_range_limit||'400')}</td>
+  <td class="lim-cell">${_esc(r.sid_did_limit||'40')}</td>
+  <td style="display:flex;gap:5px;align-items:center">
+    <button class="btn-info" onclick='showDetail(${JSON.stringify(r)})'>Details</button>
+    <button class="btn-add" onclick="addNum('${_esc(r.number_id||'')}','${_esc(r.test_number||'')}',this)" ${r.number_id?'':'disabled'}>➕</button>
+  </td>
+</tr>`).join('');
+  const tot=_testData.length, pages=Math.ceil(tot/_testPS);
+  document.getElementById('test-info').textContent=`Showing ${s+1}–${Math.min(e,tot)} of ${tot}`;
+  document.getElementById('test-pg-btns').innerHTML=_buildPager(_testPage,pages,'_testPage','renderTest()');
+  pg.style.display='';
+}
+
+async function addNum(tid,num,btn){
+  if(!tid) return showToast('Termination ID tidak tersedia','error');
+  btn.disabled=true; btn.textContent='⏳';
+  try{
+    const d=await _apiFetch(`/api/numbers/add?termination_id=${tid}`,{method:'POST'});
+    if(!d){ btn.disabled=false; btn.textContent='➕'; return; }
+    // FIX: response bisa {status:"ok",success:true} atau {success:true}
+    const ok = d.success===true || d.status==='ok' && d.success!==false;
+    if(ok){ showToast((num||'Nomor')+' berhasil ditambahkan ✅'); btn.textContent='✅'; btn.style.background='#22c55e'; }
+    else{
+      const msg = d.message || d.error || 'Gagal menambahkan nomor';
+      showToast(msg, 'error'); btn.disabled=false; btn.textContent='➕';
+    }
+  }catch(e){ showToast('Error: '+e.message,'error'); btn.disabled=false; btn.textContent='➕'; }
+}
+
+// MODAL
+function showDetail(r){
+  _mTermId=r.number_id||''; _mTestNum=r.test_number||'';
+  document.getElementById('modal-rng-name').textContent  =r.range_name||'—';
+  document.getElementById('modal-range-limit').textContent=r.limit_range||'200000';
+  document.getElementById('modal-sid-range').textContent  =r.sid_range_limit||'400';
+  document.getElementById('modal-rate').textContent       =r.rate_a2p?r.rate_a2p+' USD':'0.01200 USD';
+  document.getElementById('modal-sid-did').textContent    =r.sid_did_limit||'40';
+  document.getElementById('modal-test-num').textContent   =r.test_number||'—';
+  document.getElementById('modal-term-id').textContent    =r.number_id||'—';
+  const btn=document.getElementById('modal-add-btn');
+  btn.disabled=!_mTermId; btn.textContent='➕ Add Number';
+  document.getElementById('rangeModal').classList.add('open');
+}
+function closeModal(){ document.getElementById('rangeModal').classList.remove('open'); }
+document.getElementById('rangeModal').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+
+async function modalAddNumber(){
+  const btn=document.getElementById('modal-add-btn');
+  if(!_mTermId) return;
+  btn.disabled=true; btn.textContent='⏳ Adding...';
+  try{
+    const d=await _apiFetch(`/api/numbers/add?termination_id=${_mTermId}`,{method:'POST'});
+    if(!d){ btn.disabled=false; btn.textContent='➕ Add Number'; return; }
+    const ok = d.success===true || d.status==='ok' && d.success!==false;
+    if(ok){ showToast((_mTestNum||'Nomor')+' berhasil ditambahkan ✅'); btn.textContent='✅ Added!'; setTimeout(closeModal,1200); }
+    else{ showToast(d.message||d.error||'Gagal','error'); btn.disabled=false; btn.textContent='➕ Add Number'; }
+  }catch(e){ showToast('Error: '+e.message,'error'); btn.disabled=false; btn.textContent='➕ Add Number'; }
+}
+
+function showToast(msg,type='ok'){
+  const el=document.createElement('div');
+  const bg = type==='ok'?'#22c55e': type==='warn'?'#f59e0b':'#ef4444';
+  el.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;color:#fff;background:${bg};box-shadow:0 4px 20px rgba(0,0,0,.4);max-width:320px;line-height:1.4`;
+  el.textContent=msg; document.body.appendChild(el);
+  setTimeout(()=>el.remove(), type==='warn'?5000:3000);
+}
+
+// Init: cek iVAS session dulu sebelum load data
+// Kalau tidak connected → auto reconnect dulu, baru loadMy
+async function _initPage() {
+  try {
+    const r = await fetch('/api/ivas/status')
+    if (r.status === 401) { window.location.href='/login'; return }
+    const d = await r.json()
+    if (!d.ivas_connected) {
+      await _triggerReconnect()
+      return  // _triggerReconnect akan panggil loadMy() setelah sukses
+    }
+  } catch(e) { console.warn('Init check error:', e) }
+  loadMy()
+}
+_initPage()
+</script>
+{% endblock %}

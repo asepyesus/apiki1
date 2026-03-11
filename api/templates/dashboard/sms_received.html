@@ -1,0 +1,382 @@
+{% extends "dashboard/base.html" %}
+{% block page_title %}SMS Received{% endblock %}
+{% block content %}
+<style>
+.iv-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:0}
+.iv-banner{background:#f59e0b;padding:10px 18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#fff}
+
+/* Stats header */
+.iv-stats{display:grid;grid-template-columns:repeat(4,1fr)}
+.iv-st{padding:14px 8px;text-align:center;border-bottom:1px solid var(--border)}
+.iv-st+.iv-st{border-left:1px solid var(--border)}
+.iv-st-num{font-size:26px;font-weight:800;font-family:var(--mono);line-height:1}
+.iv-st-num.org{color:#f59e0b}.iv-st-num.grn{color:#22c55e}
+.iv-st-num.red{color:#ef4444}.iv-st-num.blu{color:#3b82f6}
+.iv-st-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-top:3px;font-weight:600}
+
+/* Date row */
+.iv-dates{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--bg2);flex-wrap:wrap}
+.iv-dates label{font-size:12px;font-weight:600;color:var(--ink2)}
+.iv-dinp{padding:6px 11px;border:1px solid var(--border2);border-radius:7px;background:var(--card);color:var(--ink);font-size:13px;font-family:var(--mono)}
+.iv-dinp:focus{border-color:#f59e0b;outline:none}
+.iv-btn{background:#f59e0b;color:#fff;border:none;border-radius:8px;padding:7px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:6px}
+.iv-btn:hover{background:#d97706}.iv-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Main table */
+.iv-tbl{width:100%;border-collapse:collapse;min-width:480px}
+.iv-tbl thead th{padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);background:var(--bg2);border-bottom:2px solid var(--border);white-space:nowrap;text-align:left}
+.iv-tbl thead th:not(:first-child){text-align:right}
+
+/* Range rows */
+.iv-rng{cursor:pointer}
+.iv-rng:hover td{background:rgba(245,158,11,.04)}
+.iv-rng td{padding:11px 14px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600}
+.iv-rng td:first-child{display:flex;align-items:center;gap:7px}
+.iv-arr{font-size:10px;color:var(--ink3);transition:transform .2s;flex-shrink:0}
+.iv-arr.open{transform:rotate(90deg)}
+.cnt-cell{text-align:right;padding:11px 14px;font-family:var(--mono);font-weight:700;border-bottom:1px solid var(--border)}
+.cnt-org{color:#f59e0b}.cnt-grn{color:#22c55e}.cnt-red{color:#ef4444}.cnt-blu{color:#3b82f6}
+
+/* Number sub rows */
+.iv-sub-wrap td{padding:0;background:var(--bg)}
+.sub-tbl{width:100%;border-collapse:collapse}
+.sub-tbl thead th{padding:7px 14px 7px 32px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);background:var(--bg)}
+.sub-tbl tbody td{padding:9px 14px 9px 32px;font-size:12.5px;border-bottom:1px solid var(--border2);color:var(--ink)}
+.sub-tbl tbody tr:last-child td{border-bottom:none}
+.iv-num-row{cursor:pointer}.iv-num-row:hover td{background:rgba(245,158,11,.04)}
+
+/* SMS detail sub-sub rows */
+.iv-sms-wrap td{padding:0;background:var(--bg2)}
+.sms-tbl{width:100%;border-collapse:collapse}
+.sms-tbl th{padding:6px 14px 6px 52px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2)}
+.sms-tbl td{padding:8px 14px 8px 52px;font-size:12px;border-bottom:1px solid var(--border2);color:var(--ink)}
+.sms-tbl tr:last-child td{border-bottom:none}
+
+/* Badges */
+.bc{background:rgba(245,158,11,.13);color:#f59e0b;font-size:11px;font-weight:700;padding:1px 8px;border-radius:9px;font-family:var(--mono)}
+.iv-empty{text-align:center;padding:44px;color:var(--ink3);font-size:13px}
+.iv-load{text-align:center;padding:18px;color:var(--ink3);font-size:13px}
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+@media(max-width:560px){
+  .iv-stats{grid-template-columns:repeat(2,1fr)}
+  .iv-dates{gap:6px}
+  .iv-dates label{display:none}
+}
+</style>
+
+<div class="page-hdr">
+  <div class="page-title">📥 SMS Received</div>
+  <div class="page-sub">Histori SMS yang masuk ke nomor kamu</div>
+</div>
+
+<div class="iv-card">
+  <div class="iv-banner">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    SMS Received
+    <span id="tsLbl" style="margin-left:auto;font-size:11px;font-weight:400;opacity:.85"></span>
+  </div>
+
+  <div class="iv-stats">
+    <div class="iv-st"><div class="iv-st-num org" id="stTot">0</div><div class="iv-st-lbl">Total SMS</div></div>
+    <div class="iv-st"><div class="iv-st-num grn" id="stPaid">0</div><div class="iv-st-lbl">Paid</div></div>
+    <div class="iv-st"><div class="iv-st-num red" id="stUnpaid">0</div><div class="iv-st-lbl">Unpaid</div></div>
+    <div class="iv-st"><div class="iv-st-num blu" id="stRev">$0.00</div><div class="iv-st-lbl">Revenue</div></div>
+  </div>
+
+  <div class="iv-dates">
+    <label>Start Date</label>
+    <input type="date" id="fd" class="iv-dinp"/>
+    <label>End Date</label>
+    <input type="date" id="td" class="iv-dinp"/>
+    <button class="iv-btn" id="btnGet" onclick="doGet()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 13 9 22 9"/><path d="M21 14v6a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1h9"/></svg>
+      Get SMS
+    </button>
+  </div>
+
+  <div class="tbl-scroll">
+    <table class="iv-tbl">
+      <thead>
+        <tr>
+          <th style="width:42%">Range</th>
+          <th>Count</th><th>Paid</th><th>Unpaid</th>
+          <th style="padding-right:18px">Revenue</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="5" class="iv-empty">Pilih tanggal dan klik <b>Get SMS</b>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── Local helpers (safe: loaded inline, not dependent on base.html order) ──
+async function _apiFetch(url, opts={}) {
+  const r = await fetch(url, opts)
+  if (r.status === 401) { window.location.href='/login'; return null }
+  if (r.status === 403) {
+    const d = await r.json().catch(()=>({}))
+    if (d.ivas_expired) {
+      // Trigger reconnect background
+      fetch('/api/ivas/auto-reconnect',{method:'POST'}).catch(()=>{})
+    }
+    return d
+  }
+  return r.json()
+}
+function _esc(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+// Init date
+const _today = new Date().toISOString().slice(0,10)
+document.getElementById('fd').value = _today
+document.getElementById('td').value = _today
+
+// Global stats
+let _gTot=0, _gPaid=0, _gUnpaid=0, _gRev=0
+
+function updateStats() {
+  document.getElementById('stTot').textContent    = _gTot
+  document.getElementById('stPaid').textContent   = _gPaid
+  document.getElementById('stUnpaid').textContent = _gUnpaid
+  document.getElementById('stRev').textContent    = '$' + _gRev.toFixed(2)
+}
+
+// Range ID helper (safe base64 key)
+function rid(n) { return 'r' + btoa(encodeURIComponent(n)).replace(/[^a-zA-Z0-9]/g,'').slice(0,22) }
+
+// ── Main: Get SMS ──
+async function doGet() {
+  const fd = document.getElementById('fd').value
+  const td = document.getElementById('td').value
+  const btn = document.getElementById('btnGet')
+  const body = document.getElementById('tbody')
+  btn.disabled = true
+  btn.innerHTML = '<span class="spin"></span> Memuat...'
+  body.innerHTML = '<tr><td colspan="5" class="iv-load"><span class="spin"></span> Memuat ranges...</td></tr>'
+
+  _gTot=0; _gPaid=0; _gUnpaid=0; _gRev=0; updateStats()
+
+  try {
+    const d = await _apiFetch(`/api/ranges?from=${fd}&to=${td}`)
+    if (!d) throw new Error('Request failed')
+    if (d.ivas_expired) {
+      body.innerHTML = `<tr><td colspan="5" class="iv-empty" style="color:var(--yellow)">⚠️ iVAS belum login. <a href="/dashboard/ivas-login" style="color:var(--accent)">Login iVAS</a></td></tr>`
+      return
+    }
+    const rngs = d.ranges || []
+    if (!rngs.length) {
+      body.innerHTML = '<tr><td colspan="5" class="iv-empty">Tidak ada data untuk tanggal ini.</td></tr>'
+      return
+    }
+    // Render skeleton rows
+    body.innerHTML = rngs.map(r => rngRowHtml(r, fd, td)).join('')
+    document.getElementById('tsLbl').textContent = new Date().toLocaleTimeString()
+    // FIX: batasi concurrent range stats load - max 3 sekaligus
+    // kalau semua parallel → 50 request sekaligus → semua timeout
+    const CONCUR = 3
+    let idx = 0
+    async function _nextRange() {
+      if (idx >= rngs.length) return
+      const r = rngs[idx++]
+      await loadRangeStats(r.name, rid(r.name), fd, td)
+      await _nextRange()
+    }
+    const workers = Array.from({length: Math.min(CONCUR, rngs.length)}, _nextRange)
+    Promise.all(workers)
+  } catch(e) {
+    body.innerHTML = `<tr><td colspan="5" class="iv-empty" style="color:#ef4444">Error: ${_esc(e.message)}</td></tr>`
+  } finally {
+    btn.disabled = false
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 13 9 22 9"/><path d="M21 14v6a1 1 0 01-1 1H4a1 1 0 011-1h9"/></svg> Get SMS'
+  }
+}
+
+// Range row HTML (skeleton — stats fill in async)
+function rngRowHtml(rng, fd, td) {
+  const id = rid(rng.name)
+  return `
+<tr class="iv-rng" onclick="toggleRng('${_esc(rng.name)}','${id}','${fd}','${td}')">
+  <td>
+    <span class="iv-arr" id="a-${id}">▶</span>
+    ${_esc(rng.name)}
+  </td>
+  <td class="cnt-cell cnt-org"><span id="rc-${id}">…</span></td>
+  <td class="cnt-cell cnt-grn"><span id="rp-${id}">…</span></td>
+  <td class="cnt-cell cnt-red"><span id="ru-${id}">…</span></td>
+  <td class="cnt-cell cnt-blu" style="padding-right:18px"><span id="rr-${id}">…</span></td>
+</tr>
+<tr id="rs-${id}" style="display:none">
+  <td colspan="5" style="padding:0">
+    <div id="rc2-${id}"></div>
+  </td>
+</tr>`
+}
+
+// ── Load stats per range: get numbers → count SMS per number ──
+async function loadRangeStats(rngName, id, fd, td) {
+  const se = (el, v) => { const x=document.getElementById(el); if(x) x.textContent=v }
+  try {
+    // Step 1: get numbers in range
+    const nd = await _apiFetch(`/api/numbers?range=${encodeURIComponent(rngName)}&from=${fd}&to=${td}`)
+    // FIX: selalu resolve '...' — kalau gagal/error set ke 0, jangan biarkan stuck
+    if (!nd || nd.status === 'error') {
+      se('rc-'+id, 0); se('rp-'+id, 0); se('ru-'+id, 0); se('rr-'+id, '$0.00')
+      return
+    }
+    const nums = nd.numbers || []
+
+    // FIX: kalau tidak ada nomor, langsung set 0 — jangan tunggu request SMS
+    if (!nums.length) {
+      se('rc-'+id, 0); se('rp-'+id, 0); se('ru-'+id, 0); se('rr-'+id, '$0.00')
+      window['_nums_'+id] = []
+      return
+    }
+
+    // Step 2: get SMS per number — batches of 5 (lebih cepat dari 3)
+    let tot=0, paid=0, unpaid=0
+    const RATE = 0.01200
+    const BATCH = 5
+
+    for (let i=0; i<nums.length; i+=BATCH) {
+      const batch = nums.slice(i, i+BATCH)
+      await Promise.all(batch.map(async n => {
+        try {
+          const sd = await _apiFetch(`/api/sms/received?range=${encodeURIComponent(rngName)}&number=${encodeURIComponent(n.number)}&from=${fd}&to=${td}`)
+          if (!sd || sd.status === 'error') return
+          const msgs = sd.messages || []
+          const p = msgs.filter(m => typeof m === 'object' && m.paid === 'Paid').length
+          const count = msgs.length
+          tot += count; paid += p; unpaid += (count - p)
+        } catch {}
+      }))
+      // FIX: update stats setelah setiap batch — jadi angka muncul progressive
+      // bukan tetap '...' sampai semua selesai
+      se('rc-'+id, tot); se('rp-'+id, paid); se('ru-'+id, unpaid)
+      se('rr-'+id, '$'+(paid*RATE).toFixed(2)+' USD')
+    }
+
+    const rev = paid * RATE
+
+    // Final update row cells
+    se('rc-'+id, tot); se('rp-'+id, paid); se('ru-'+id, unpaid)
+    se('rr-'+id, tot > 0 ? ('$'+rev.toFixed(2)+' USD') : '$0.00')
+
+    // Update global totals
+    _gTot += tot; _gPaid += paid; _gUnpaid += unpaid; _gRev += rev
+    updateStats()
+
+    // Cache nums for when user opens range
+    window['_nums_'+id] = nums
+  } catch(e) {
+    // FIX: error pun harus resolve '...' ke angka, bukan stuck
+    se('rc-'+id, 0); se('rp-'+id, 0); se('ru-'+id, 0); se('rr-'+id, '$0.00')
+    console.warn('[SMS-RECV] loadRangeStats error:', rngName, e)
+  }
+}
+
+// ── Toggle Range row ──
+const _rngLoaded = {}
+async function toggleRng(name, id, fd, td) {
+  const arr = document.getElementById('a-'+id)
+  const sub = document.getElementById('rs-'+id)
+  if (!sub) return
+  const open = sub.style.display !== 'none'
+  if (open) { sub.style.display='none'; arr.classList.remove('open'); return }
+  sub.style.display = ''; arr.classList.add('open')
+  if (_rngLoaded[id]) return
+  const cnt = document.getElementById('rc2-'+id)
+  cnt.innerHTML = '<div class="iv-load"><span class="spin"></span> Memuat nomor...</div>'
+  try {
+    const nd = await _apiFetch(`/api/numbers?range=${encodeURIComponent(name)}&from=${fd}&to=${td}`)
+    const nums = nd?.numbers || []
+    _rngLoaded[id] = true
+    if (!nums.length) { cnt.innerHTML='<div class="iv-load">Tidak ada nomor.</div>'; return }
+    const RATE = 0.01200
+    cnt.innerHTML = `
+<table class="sub-tbl">
+<thead><tr>
+  <th>Number</th>
+  <th style="text-align:right">Count</th>
+  <th style="text-align:right">Paid</th>
+  <th style="text-align:right">Unpaid</th>
+  <th style="text-align:right">Revenue</th>
+</tr></thead>
+<tbody>
+${nums.map(n => {
+  const nk = 'n_'+id+'_'+n.number.replace(/\D/g,'')
+  return `<tr class="iv-num-row" onclick="toggleNum('${_esc(name)}','${nk}','${_esc(n.number)}','${fd}','${td}')">
+  <td>
+    <span class="iv-arr" id="aa-${nk}" style="font-size:9px">▶</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;color:var(--ink3);margin:0 5px"><path d="M22 16.92v3a2 2 0 01-2.18 2A19.86 19.86 0 013.08 4.18 2 2 0 015.07 2h3a2 2 0 012 1.72c.13 1 .37 1.98.72 2.92a2 2 0 01-.45 2.11L9.09 9.91a16 16 0 006.99 7l1.16-1.16a2 2 0 012.11-.45c.94.35 1.91.59 2.91.72A2 2 0 0122 17z"/></svg>
+    <b style="font-family:var(--mono)">${_esc(n.number)}</b>
+    <span id="nb-${nk}" style="margin-left:8px"></span>
+  </td>
+  <td style="text-align:right;font-family:var(--mono)" id="nc-${nk}">—</td>
+  <td style="text-align:right;font-family:var(--mono);color:#22c55e" id="np-${nk}">—</td>
+  <td style="text-align:right;font-family:var(--mono);color:#ef4444" id="nu-${nk}">—</td>
+  <td style="text-align:right;font-family:var(--mono);color:#3b82f6" id="nr-${nk}">—</td>
+</tr>
+<tr id="ns-${nk}" style="display:none">
+  <td colspan="5" style="padding:0"><div id="nsc-${nk}"></div></td>
+</tr>`
+}).join('')}
+</tbody>
+</table>`
+  } catch(e) {
+    cnt.innerHTML = `<div class="iv-load" style="color:#ef4444">Error: ${_esc(e.message)}</div>`
+  }
+}
+
+// ── Toggle Number row ──
+const _numLoaded = {}
+async function toggleNum(rng, nk, num, fd, td) {
+  const arr = document.getElementById('aa-'+nk)
+  const sub = document.getElementById('ns-'+nk)
+  if (!sub) return
+  const open = sub.style.display !== 'none'
+  if (open) { sub.style.display='none'; arr.classList.remove('open'); return }
+  sub.style.display = ''; arr.classList.add('open')
+  if (_numLoaded[nk]) return
+  const cnt = document.getElementById('nsc-'+nk)
+  cnt.innerHTML = '<div class="iv-load"><span class="spin"></span> Memuat SMS...</div>'
+  try {
+    const d = await _apiFetch(`/api/sms/received?range=${encodeURIComponent(rng)}&number=${encodeURIComponent(num)}&from=${fd}&to=${td}`)
+    const msgs = d?.messages || []
+    _numLoaded[nk] = true
+
+    // Update number stats
+    const se = (el,v) => { const x=document.getElementById(el); if(x) x.textContent=v }
+    se('nc-'+nk, msgs.length)
+    se('np-'+nk, '—')
+    se('nu-'+nk, '—')
+    se('nr-'+nk, '—')
+    se('nb-'+nk, msgs.length ? `<span class="bc">${msgs.length}</span>` : '')
+
+    if (!msgs.length) { cnt.innerHTML='<div class="iv-load">Tidak ada SMS.</div>'; return }
+
+    cnt.innerHTML = `
+<table class="sms-tbl">
+<thead><tr>
+  <th style="width:50%">Message</th>
+  <th>Waktu</th>
+</tr></thead>
+<tbody>
+${msgs.map(m => {
+  const txt = typeof m==='object' ? (m.message||m.otp_message||JSON.stringify(m)) : String(m)
+  const ts  = typeof m==='object' ? (m.received_at||'') : ''
+  const time = ts ? ts.replace('T',' ').slice(0,19) : ''
+  return `<tr>
+  <td style="word-break:break-word;line-height:1.5">${_esc(txt)}</td>
+  <td style="font-family:var(--mono);font-size:11px;color:var(--ink3);white-space:nowrap">${_esc(time)||'—'}</td>
+</tr>`
+}).join('')}
+</tbody>
+</table>`
+  } catch(e) {
+    cnt.innerHTML = `<div class="iv-load" style="color:#ef4444">Error: ${_esc(e.message)}</div>`
+  }
+}
+</script>
+{% endblock %}
